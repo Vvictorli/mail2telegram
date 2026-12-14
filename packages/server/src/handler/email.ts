@@ -7,7 +7,7 @@ import type { AttachmentRecord, EmailRecord, Environment, ParsedEmailResult, Run
 import { Dao } from '../db';
 import { warnIfSchemaOutdated } from '../db/schema';
 import { loadDiscoveredDomain, loadSettings } from '../db/settings';
-import { hydrateEmail, isMessageBlock, parseEmail, renderEmailListMode } from '../mail';
+import { extractOtp, hydrateEmail, isMessageBlock, parseEmail, pushOtpToNtfy, renderEmailListMode } from '../mail';
 import { createTelegramBotAPI } from '../telegram';
 
 const BODY_INLINE_LIMIT = 900 * 1024;
@@ -257,18 +257,37 @@ export async function sendMailToTelegram(mail: EmailRecord, env: Environment): P
 
 /**
  * Background half of a delivery. The email is already persisted when this
- * runs, so a slow or failing Telegram API is only logged — it can no longer
- * delay the mail or bounce it back to the sender.
+ * runs, so a slow or failing Telegram / ntfy API is only logged — it can no
+ * longer delay the mail or bounce it back to the sender.
  */
 async function notifyTelegram(mail: EmailRecord, env: Environment, dao: Dao): Promise<void> {
-    try {
-        const notifications = await sendMailToTelegram(mail, env);
-        await Promise.all(
-            notifications.map(({ chatId, messageId }) => dao.saveTelegramMessage(messageId, chatId, mail.id)),
-        );
-    } catch (e) {
-        console.error('[email] telegram.notify.failed', mail.id, (e as Error).message);
-    }
+    const hydrated = await hydrateEmail(mail, env.BUCKET);
+    const otp = extractOtp(hydrated.subject, hydrated.body_text);
+
+    const telegramTask = (async () => {
+        try {
+            const notifications = await sendMailToTelegram(hydrated, env);
+            await Promise.all(
+                notifications.map(({ chatId, messageId }) => dao.saveTelegramMessage(messageId, chatId, hydrated.id)),
+            );
+        } catch (e) {
+            console.error('[email] telegram.notify.failed', hydrated.id, (e as Error).message);
+        }
+    })();
+
+    const otpTask = (async () => {
+        if (!otp || !env.OTP_NTFY_URL?.trim()) {
+            return;
+        }
+        try {
+            await pushOtpToNtfy(otp, hydrated, env);
+            console.log('[email] otp.pushed', hydrated.id);
+        } catch (e) {
+            console.error('[email] otp.push.failed', hydrated.id, (e as Error).message);
+        }
+    })();
+
+    await Promise.all([telegramTask, otpTask]);
 }
 
 export async function emailHandler(

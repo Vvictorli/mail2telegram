@@ -162,6 +162,10 @@ export interface Environment {
     /** Days of mail history kept by the daily cron; 0 disables it. Defaults to 7. */
     AUTO_CLEANUP_DAYS?: string;
     RESEND_API_KEY?: string;
+    /** Optional ntfy topic URL (e.g. `https://ntfy.sh/<secret-topic>`) for instant OTP push. */
+    OTP_NTFY_URL?: string;
+    /** Optional Bearer token for self-hosted ntfy authentication. */
+    OTP_NTFY_TOKEN?: string;
     DEBUG?: string;
     /**
      * Optional password for opening the inbox in a plain browser outside

@@ -1,6 +1,7 @@
 import type * as Telegram from 'telegram-bot-api-types';
 import type { EmailRecord, Environment, RuntimeSettings } from '../types';
 import { checkAddressStatus } from './check';
+import { extractOtp } from './otp';
 import { summarizeEmail, summaryEnabled } from './summarization';
 
 export interface EmailDetailParams {
@@ -36,7 +37,9 @@ export async function renderEmailListMode(
     options: EmailListRenderOptions = {},
 ): Promise<EmailDetailParams> {
     const { DEBUG, DOMAIN } = env;
-    const text = `${mail.subject}\n\n-----------\nFrom\t:\t${mail.sender}\nTo\t\t:\t${mail.recipient}`;
+    const otp = extractOtp(mail.subject, mail.body_text);
+    const otpLine = otp ? `\nCode\t:\t${otp}` : '';
+    const text = `${mail.subject}\n\n-----------\nFrom\t:\t${mail.sender}\nTo\t\t:\t${mail.recipient}${otpLine}`;
     const keyboard: Telegram.InlineKeyboardButton[] = [
         {
             text: 'Preview',

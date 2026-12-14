@@ -33,6 +33,9 @@
             },
             "OPENAI_API_KEY": {
                 "description": "Optional OpenAI-compatible API key used as the default summary backend. Can also be set later in the Mini App settings."
+            },
+            "OTP_NTFY_URL": {
+                "description": "Optional ntfy topic URL (e.g. `https://ntfy.sh/<secret-topic>`) for instant OTP push notifications."
             }
         }
     },

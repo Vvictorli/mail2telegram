@@ -22,3 +22,10 @@ OPENAI_API_KEY=
 # worker discovers its own host during /init, so most deployments leave this
 # empty. Set it only to serve the Mini App from a different domain.
 # DOMAIN=
+
+# Optional: ntfy topic URL for instant OTP push to Mac / devices
+# (e.g. https://ntfy.sh/your-high-entropy-secret-topic).
+OTP_NTFY_URL=
+
+# Optional: Bearer token when using a self-hosted authenticated ntfy server.
+# OTP_NTFY_TOKEN=
